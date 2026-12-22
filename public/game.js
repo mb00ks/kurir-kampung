@@ -365,6 +365,16 @@ const boot = () => {
     ac = new (window.AudioContext || window.webkitAudioContext)(); eng = ac.createOscillator(); eng.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; engG = ac.createGain(); engG.gain.value = 0; eng.connect(f).connect(engG).connect(ac.destination); eng.start();
     const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0); for (let k = 0; k < nd.length; k++) nd[k] = Math.random() * 2 - 1;
     const ns = ac.createBufferSource(), nf = ac.createBiquadFilter(); ns.buffer = nb; ns.loop = true; nf.type = 'lowpass'; nf.frequency.value = 2600; rainG = ac.createGain(); rainG.gain.value = 0; ns.connect(nf).connect(rainG).connect(ac.destination); ns.start(); } catch { ac = null; } };
+  // Lagu latar: 'menu' di semua menu, 'main' selama mengantar. Browser baru mengizinkan suara setelah sentuhan pertama.
+  const VOL = { menu: .3, main: .2, jeda: .06 };
+  let musikOn = true; try { musikOn = localStorage.getItem('kk-musik') !== '0'; } catch {}
+  const lagu = {}; let putar = null;
+  if (window.KK_MUSIK) (async () => { for (const n of KK_MUSIK.nama) lagu[n] = await KK_MUSIK.olah(n); })().catch(e => console.warn('Lagu latar tidak bisa dibuat', e));
+  const musik = () => { if (!ac) return; const now = ac.currentTime, n = S.mode === 'play' || S.mode === 'pause' ? 'main' : 'menu';
+    if (putar?.n !== n) {
+      if (putar) { putar.g.gain.setTargetAtTime(0, now, .15); putar.src.stop(now + 1); putar = null; }
+      if (lagu[n]) { const { kiri, kanan, SR } = lagu[n], b = ac.createBuffer(2, kiri.length, SR), src = ac.createBufferSource(), g = ac.createGain(); b.copyToChannel(kiri, 0); b.copyToChannel(kanan, 1); src.buffer = b; src.loop = true; g.gain.value = 0; src.connect(g).connect(ac.destination); src.start(); putar = { n, src, g, v: 0 }; } }
+    const v = !musikOn || muted ? 0 : S.mode === 'pause' ? VOL.jeda : VOL[n]; if (putar && putar.v !== v) { putar.v = v; putar.g.gain.setTargetAtTime(v, now, .2); } };
   const tone = (f, at, len, type = 'square', vol = .06, to) => { if (!ac || muted) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); };
   const sfx = { thunder() { tone(70, 0, 1.6, 'sawtooth', .16, 28); tone(48, .25, 1.8, 'triangle', .22, 25); }, splash() { tone(700, 0, .2, 'triangle', .08, 160); }, cricket() { for (let k = 0; k < 4; k++) tone(4300, k * .06, .04, 'sine', .018); }, horn() { tone(440, 0, .14); tone(554, 0, .14); tone(440, .18, .22); tone(554, .18, .22); }, pick() { tone(520, 0, .12, 'triangle', .15); tone(780, .1, .2, 'triangle', .15); }, cash() { [523, 659, 784, 1047].forEach((f, k) => tone(f, k * .08, .22, 'triangle', .15)); }, crash() { tone(130, 0, .3, 'sawtooth', .2, 40); }, cluck() { tone(900, 0, .08, 'square', .06, 600); tone(1200, .1, .18, 'square', .06, 700); }, tick() { tone(880, 0, .06, 'square', .04); }, end() { [440, 370, 294].forEach((f, k) => tone(f, k * .2, .3, 'triangle', .15)); } };
 
@@ -478,7 +488,7 @@ const boot = () => {
   const hud = t => { $('money').textContent = rp(S.money); const s = Math.ceil(S.time); if (+$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); };
 
   const show = m => { S.mode = m; $('start').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('end').hidden = m !== 'end'; $('shop').hidden = m !== 'shop'; $('misi').hidden = $('papan').hidden = $('desa').hidden = true; $('bV').innerHTML = $('bW').innerHTML = `Peta<small>${laut ? 'Nelayan' : 'Sawah'}</small>`; if (m !== 'play' && m !== 'pause') today();
-    $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
+    $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; $('bN').hidden = m === 'play' || m === 'pause'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
   const begin = () => { audio(); fresh(); wantPickup(); S.target = warungs[0]; label(); snap = true; hens.forEach(h => { if (Math.hypot(h.x - S.x, h.z - S.z) < 12) placeHen(h); }); toastT = 0; $('toast').className = ''; pesan = []; today(); show('play'); document.activeElement?.blur(); toast(`Ambil pesanan di ${warungs[0].name}`); };
   const pause = () => { if (S.mode === 'play') { show('pause'); $('bC').focus(); } }, resume = () => { audio(); show('play'); document.activeElement?.blur(); };
   const finish = () => { S.time = 0; sfx.end(); show('end'); const rec = S.money > best.v; if (rec) { best.v = S.money; store.set(REKOR, S.money); }
@@ -544,6 +554,11 @@ const boot = () => {
   $('tH').onpointerdown = horn; addEventListener('contextmenu', e => e.preventDefault());
   const useTouch = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) useTouch(); addEventListener('touchstart', useTouch, { once: true, passive: true });
   $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume;
+  const musikText = () => { for (const id of ['bN', 'bO']) { $(id).textContent = musikOn ? 'Musik: nyala' : 'Musik: mati'; $(id).setAttribute('aria-pressed', musikOn); } };
+  const gantiMusik = () => { musikOn = !musikOn; try { localStorage.setItem('kk-musik', +musikOn); } catch {} audio(); musikText(); }; $('bN').onclick = $('bO').onclick = gantiMusik; musikText();
+  for (const e of ['pointerup', 'click', 'keydown']) addEventListener(e, () => { if (ac?.state !== 'running') audio(); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ac?.suspend(); else ac?.resume(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') gantiMusik(); });
   const muteText = () => { $('bM').textContent = muted ? 'Senyap' : 'Suara'; $('bM').setAttribute('aria-pressed', muted); }; $('bM').onclick = () => { muted = !muted; muteText(); $('bM').blur(); }; muteText();
   const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h;
     if (S.mode === 'menu' || S.mode === 'shop') { cam.fov = S.mode === 'shop' ? 48 : 62; w > 600 ? cam.setViewOffset(w, h, -Math.min(430, w) / 2, 0, w, h) : cam.setViewOffset(w, h, 0, h * (S.mode === 'shop' ? .38 : .3), w, h); } else cam.clearViewOffset();
@@ -564,6 +579,7 @@ const boot = () => {
     if (S.mode !== 'pause') for (let r = dt; r > 1e-5; r -= .02) step(Math.min(r, .02));
     if ((toastT -= dt) < 0) { $('toast').classList.remove('on'); if (pesan.length && S.mode === 'play') { toast(pesan.shift(), 'good'); sfx.cash(); } }
     if (engG) { eng.frequency.value = 48 + Math.abs(S.v) * 7; engG.gain.value = S.mode === 'play' && !muted ? .035 + Math.abs(S.v) * .0015 : 0; }
+    musik();
     if (rainG) rainG.gain.value = sky.hujan && !muted && S.mode !== 'pause' ? .05 : 0;
     if (S.mode === 'play' && sky.malam && !sky.hujan && (chirp -= dt) < 0) { chirp = .8 + Math.random() * 1.6; sfx.cricket(); }
     if (S.mode !== 'pause') { thunder(dt); const c = S.mode === 'menu' ? cam.position : S; rainStep(dt, c.x, c.z); }

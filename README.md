@@ -12,6 +12,7 @@ Ada dua kampung. Kampung Sawah terbuka sejak awal, Kampung Nelayan dibuka dengan
 | `public/index.html` | Tampilan dan menu |
 | `public/style.css` | Gaya tampilan |
 | `public/game.js` | Kode game |
+| `public/musik.js` | Lagu latar, disintesis di browser |
 | `public/vendor/` | Three.js dan font, beserta lisensinya |
 | `netlify/functions/skor.mts` | Server papan skor (`/api/skor`) |
 | `netlify/database/migrations/` | Susunan tabel database |
