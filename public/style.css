@@ -82,9 +82,5 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .keys{display:grid}.taps,.touch .keys{display:none!important}.touch .taps{display:block!important}
 /* Netlify gratis menempelkan label di kanan bawah: beri ruang agar tidak menutupi kontrol */
 .badge #touch{bottom:54px}.badge #speed{bottom:54px}.badge.touch #speed{bottom:172px}
-/* Kiri dan Kanan diberi jarak supaya tidak salah pencet. Di layar sempit, Tiin pindah ke atas Rem agar ruangnya cukup. */
-#touch div{gap:12px}#touch div:first-child{gap:clamp(20px,7vw,44px)}
-@media(max-width:600px){#touch div:last-child{display:grid;grid-template-columns:62px 62px;gap:12px 10px}#touch #tH{height:52px}#touch #tB{grid-area:2/1}#touch #tG{grid-area:1/2/3/3}
-.touch #speed{bottom:154px}.badge.touch #speed{bottom:208px}}
-@media(max-height:520px) and (min-width:601px){.touch #speed{right:236px;bottom:12px}.badge.touch #speed{right:236px;bottom:66px}}
+@media(max-height:520px) and (min-width:601px){.touch #speed{right:222px;bottom:12px}.badge.touch #speed{right:222px;bottom:66px}}
 @media(max-width:600px){.badge .panel{padding-bottom:74px;max-height:93%}}
