@@ -495,6 +495,8 @@ const boot = () => {
   const show = m => { S.mode = m; $('start').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('end').hidden = m !== 'end'; $('shop').hidden = m !== 'shop'; $('misi').hidden = $('papan').hidden = $('desa').hidden = true; $('bV').innerHTML = $('bW').innerHTML = `Peta<small>${laut ? 'Nelayan' : 'Sawah'}</small>`; if (m !== 'play' && m !== 'pause') today();
     $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; $('bN').hidden = m === 'play' || m === 'pause'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
   const begin = () => { audio(); fresh(); wantPickup(); S.target = warungs[0]; label(); snap = true; hens.forEach(h => { if (Math.hypot(h.x - S.x, h.z - S.z) < 12) placeHen(h); }); toastT = 0; $('toast').className = ''; pesan = []; today(); show('play'); document.activeElement?.blur(); toast(`Ambil pesanan di ${warungs[0].name}`); };
+  const tulisRekor = () => { $('best0').textContent = best.v ? `Rekor Anda: ${rp(best.v)}` : ''; };
+  const keMenu = () => { if (S.money > best.v) { best.v = S.money; store.set(REKOR, S.money); } fresh(); toastT = 0; $('toast').className = ''; pesan = []; snap = true; tulisRekor(); show('menu'); $('start').scrollTop = 0; $('bS').focus(); };
   const pause = () => { if (S.mode === 'play') { show('pause'); $('bC').focus(); } }, resume = () => { audio(); show('play'); document.activeElement?.blur(); };
   const finish = () => { S.time = 0; sfx.end(); show('end'); const rec = S.money > best.v; if (rec) { best.v = S.money; store.set(REKOR, S.money); }
     $('eM').textContent = rp(S.money); $('eB').textContent = rec ? 'Rekor baru!' : `Rekor: ${rp(best.v)}`; $('eD').textContent = S.done; $('eC').textContent = S.done ? Math.round(S.condSum / S.done) + '%' : 'belum ada'; $('eA').textContent = S.hens; $('eW').hidden = !S.won; $('eW').textContent = `Hadiah misi: +${rp(S.won)}`;
@@ -558,7 +560,7 @@ const boot = () => {
   for (const [id, k] of [['tL', 'ArrowLeft'], ['tR', 'ArrowRight'], ['tG', 'ArrowUp'], ['tB', 'ArrowDown']]) { const b = $(id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} key[k] = 1; b.classList.add('on'); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { key[k] = 0; b.classList.remove('on'); }; }
   $('tH').onpointerdown = horn; addEventListener('contextmenu', e => e.preventDefault());
   const useTouch = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) useTouch(); addEventListener('touchstart', useTouch, { once: true, passive: true });
-  $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume;
+  $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume; $('bZ').onclick = $('bY').onclick = keMenu;
   const musikText = () => { for (const id of ['bN', 'bO']) { $(id).textContent = musikOn ? 'Musik: nyala' : 'Musik: mati'; $(id).setAttribute('aria-pressed', musikOn); } };
   const gantiMusik = () => { musikOn = !musikOn; try { localStorage.setItem('kk-musik', +musikOn); } catch {} audio(); musikText(); }; $('bN').onclick = $('bO').onclick = gantiMusik; musikText();
   for (const e of ['pointerup', 'click', 'keydown']) addEventListener(e, () => { if (ac?.state !== 'running') audio(); }, true);
@@ -577,7 +579,7 @@ const boot = () => {
   // ---------- Mulai ----------
   fresh(); paintSky();
   if (S.mode === 'menu') show('menu');
-  $('bS').disabled = false; $('bS').textContent = 'Mulai antar'; if (best.v) $('best0').textContent = `Rekor Anda: ${rp(best.v)}`;
+  $('bS').disabled = false; $('bS').textContent = 'Mulai antar'; tulisRekor();
   window.kurir = { S, garage, key, CFG, solids, step, laut, arah, warungs, homes, diAir, sky, paintSky, daily, track, MISI, misi: () => misi };   // untuk coba-coba lewat konsol
   let prev = performance.now();
   renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - prev) / 1000), t = now / 1000; prev = now;
