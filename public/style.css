@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #touch button{width:62px;height:76px;padding:0;font-size:17px;background:#ffffffd9;touch-action:none}
 #touch #tG{height:104px;background:var(--yel)}
 #touch button.on{background:var(--teal);color:#fff}
-#bN{position:fixed;top:10px;right:10px;z-index:3;padding:0 14px;font:700 14px Figtree,sans-serif}
+#atas{position:fixed;top:10px;right:10px;z-index:3;display:flex;gap:8px}#atas button{padding:0 12px;font:700 14px Figtree,sans-serif}
 .touch #touch{display:flex}.touch #speed{bottom:118px;font-size:26px}
 .panel{position:fixed;left:0;bottom:0;top:0;width:min(430px,100%);padding:clamp(20px,5vw,44px);background:var(--teal);color:#fff;display:flex;flex-direction:column;justify-content:safe center;gap:18px;overflow:auto;touch-action:pan-y}
 .panel h1{font-size:clamp(48px,9vw,68px);color:#fff}

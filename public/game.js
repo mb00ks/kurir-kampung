@@ -3,7 +3,11 @@ const $ = id => document.getElementById(id);
 const boot = () => {
   if (!window.THREE) { $('bS').textContent = 'Gagal memuat, coba muat ulang'; return; }
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); }
+  // Tingkat grafik: 0 halus, 1 sedang, 2 ringan. Pilihan 'auto' menurunkan sendiri kalau gambar tersendat, lalu diingat 7 hari.
+  let grafik = 'auto', tingkat = 0, mentok = false;
+  try { grafik = { halus: 'halus', ringan: 'ringan' }[localStorage.getItem('kk-grafik')] || 'auto'; const [n, sampai, m] = (localStorage.getItem('kk-grafik-auto') || '').split(':').map(Number); if (sampai > Date.now()) { tingkat = Math.max(0, Math.min(2, n | 0)); mentok = !!m; } } catch {}
+  if (grafik !== 'auto') tingkat = grafik === 'ringan' ? 2 : 0;
+  try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: tingkat < 2 }); }
   catch { $('bS').textContent = 'Perangkat ini tidak mendukung WebGL'; return; }
 
   // ---------- Pengaturan yang enak diutak-atik ----------
@@ -99,6 +103,12 @@ const boot = () => {
       g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
       const m = new THREE.Mesh(g, mat); m.castShadow = shadow; m.receiveShadow = true; return m;
     }
+    // Benda besar dipotong per petak, supaya yang di luar pandangan tidak ikut digambar
+    petak(sisi = 60) {
+      const isi = new Map(), grup = new THREE.Group(), { p, n, c } = this;
+      for (let i = 0; i < p.length; i += 9) { const k = Math.floor((p[i] + p[i + 3] + p[i + 6]) / 3 / sisi) + ',' + Math.floor((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / sisi); let b = isi.get(k); if (!b) isi.set(k, b = new Build()); for (let j = i; j < i + 9; j++) { b.p.push(p[j]); b.n.push(n[j]); b.c.push(c[j]); } }
+      for (const b of isi.values()) grup.add(b.mesh()); return grup;
+    }
   }
   const prism = (w, h, d) => {   // atap pelana, bubungan searah x
     const a = [-w/2,0,-d/2], b = [w/2,0,-d/2], c = [w/2,0,d/2], e = [-w/2,0,d/2], r = [-w/2,h,0], s = [w/2,h,0];
@@ -110,7 +120,6 @@ const boot = () => {
   // ---------- Panggung ----------
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .3, 700);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   const skyTex = stops => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
     stops.forEach((k, i) => g.addColorStop(i * .5, k)); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const LOOK = {   // langit, kabut [warna, dekat, jauh], cahaya langit, cahaya matahari atau bulan, rona benda
@@ -124,6 +133,18 @@ const boot = () => {
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05;
   Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 160 });
   scene.add(sun, sun.target);
+  // Tanpa bayangan matahari, motor tetap diberi bayangan bulat sederhana supaya tidak tampak melayang
+  const alas = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).scale(.36, 1, 1.1), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .26, depthWrite: false })); alas.position.y = .06; scene.add(alas);
+  const pasangGrafik = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, [1.75, 1.25, 1][tingkat])); sun.castShadow = tingkat < 2; alas.visible = tingkat === 2;
+    const m = tingkat ? 1024 : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; } };
+  pasangGrafik();
+  // Pengawas kelancaran. Kalau tingkat ringan pun tidak menolong (misalnya HP dibatasi mode hemat baterai), gambar dikembalikan ke halus.
+  const awas = { tunda: mentok ? Infinity : 3, detik: 0, n: 0, awal: 0 };
+  const awasi = ms => { if (grafik !== 'auto' || document.hidden || ms > 1000) return; const s = ms / 1000; if (awas.tunda > 0) { awas.tunda -= s; return; }
+    awas.detik += s; awas.n++; if (awas.detik < 2.5) return; const fps = awas.n / awas.detik; awas.detik = awas.n = 0;
+    const ubah = (t, m = '') => { tingkat = t; pasangGrafik(); size(); awas.tunda = 1.5; try { localStorage.setItem('kk-grafik-auto', `${t}:${Date.now() + 6048e5}${m}`); } catch {} };
+    if (awas.awal && tingkat === 2) { if (fps >= 28 && fps < awas.awal * 1.1) { ubah(0, ':1'); awas.tunda = Infinity; } awas.awal = 0; return; }
+    if (fps < 42 && tingkat < 2) { awas.awal ||= fps; ubah(tingkat + 1); } };
 
   // ---------- Membangun kampung ----------
   const lit = [], lamps = [];   // jendela menyala dan titik lampu jalan
@@ -281,7 +302,7 @@ const boot = () => {
     for (const q of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.7, 9, 90, 14, 1, true).translate(0, -45, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending })); m.rotation.y = q; suar.add(m); } suar.position.set(sx, 19.4, sz);
   }
   const armada = laut ? perahu.mesh() : new THREE.Group(); scene.add(armada);
-  scene.add(W.mesh());
+  scene.add(W.petak());
 
   // Lampu malam: jendela, bohlam, dan bercak cahaya di tanah. Semuanya bidang polos, bukan lampu sungguhan, supaya ringan
   const nightStuff = new THREE.Group(); scene.add(nightStuff); if (laut) nightStuff.add(suar);
@@ -493,7 +514,7 @@ const boot = () => {
   const cp = new THREE.Vector3(), look = new THREE.Vector3(); let camA = 0, snap = true;
   const blocked = (x, z) => solids.some(b => b.x1 - b.x0 > 5 && x > b.x0 - .5 && x < b.x1 + .5 && z > b.z0 - .9 && z < b.z1 + .9);
   const view = (dt, t) => {
-    me.position.set(S.x, S.y + .05, S.z); S.lean += (-(S.steer || 0) * Math.min(1, Math.abs(S.v) / 12) * .5 - S.lean) * Math.min(1, 8 * dt); me.rotation.set(S.y > .05 ? -.12 : 0, S.a, S.lean);
+    alas.position.set(S.x, S.y + .14, S.z); alas.rotation.y = S.a; me.position.set(S.x, S.y + .05, S.z); S.lean += (-(S.steer || 0) * Math.min(1, Math.abs(S.v) / 12) * .5 - S.lean) * Math.min(1, 8 * dt); me.rotation.set(S.y > .05 ? -.12 : 0, S.a, S.lean);
     if (S.mode === 'menu') { const a = calm ? Math.PI + .4 : Math.PI + Math.sin(t * .12) * .6, w = warungs[0]; cp.set(w.x + Math.sin(a) * 20, 9.5, w.z + Math.cos(a) * 20); cam.position.copy(cp); cam.lookAt(w.x, 2, w.z); }
     else if (S.mode === 'shop') { const a = Math.PI + (calm ? .7 : .6 + Math.sin(t * .4) * .45); const R = cam.aspect < .8 ? 10 : 5.2; cam.position.set(S.x + Math.sin(a) * R, 2.3, S.z + Math.cos(a) * R); cam.lookAt(S.x, .95, S.z); }
     else {
@@ -512,7 +533,7 @@ const boot = () => {
   const hud = t => { $('mU').textContent = rp(S.money); { const c = $('mK'), v = kali(S.runtun + 1) > 1 ? teksKali(S.runtun + 1) : ''; if (c.textContent !== v) { c.textContent = v; c.title = v && 'Pengali bayaran kalau paket berikutnya mulus'; c.classList.remove('baru'); void c.offsetWidth; c.classList.add('baru'); } } const s = Math.ceil(S.time); if (+$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); if (S.has) sifat(); };
 
   const show = m => { S.mode = m; $('start').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('end').hidden = m !== 'end'; $('shop').hidden = m !== 'shop'; $('misi').hidden = $('papan').hidden = $('desa').hidden = true; $('bV').innerHTML = $('bW').innerHTML = `Peta<small>${laut ? 'Nelayan' : 'Sawah'}</small>`; if (m !== 'play' && m !== 'pause') today();
-    $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; $('bN').hidden = m === 'play' || m === 'pause'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
+    $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; $('atas').hidden = m === 'play' || m === 'pause'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
   const begin = () => { audio(); fresh(); wantPickup(); S.target = warungs[0]; label(); snap = true; hens.forEach(h => { if (Math.hypot(h.x - S.x, h.z - S.z) < 12) placeHen(h); }); toastT = 0; $('toast').className = ''; pesan = []; today(); show('play'); document.activeElement?.blur(); toast(`Ambil pesanan di ${warungs[0].name}`); };
   const tulisRekor = () => { $('best0').textContent = best.v ? `Rekor Anda: ${rp(best.v)}` : ''; };
   const keMenu = () => { if (S.money > best.v) { best.v = S.money; store.set(REKOR, S.money); } fresh(); toastT = 0; $('toast').className = ''; pesan = []; snap = true; tulisRekor(); show('menu'); $('start').scrollTop = 0; $('bS').focus(); };
@@ -580,6 +601,8 @@ const boot = () => {
   $('tH').onpointerdown = horn; addEventListener('contextmenu', e => e.preventDefault());
   const useTouch = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) useTouch(); addEventListener('touchstart', useTouch, { once: true, passive: true });
   $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume; $('bZ').onclick = $('bY').onclick = keMenu;
+  const NAMA_GRAFIK = { auto: 'otomatis', halus: 'halus', ringan: 'ringan' }, grafikText = () => { for (const id of ['bI', 'bJ']) $(id).textContent = `Grafik: ${NAMA_GRAFIK[grafik]}`; };
+  $('bI').onclick = $('bJ').onclick = () => { grafik = { auto: 'halus', halus: 'ringan', ringan: 'auto' }[grafik]; tingkat = grafik === 'ringan' ? 2 : 0; try { localStorage.setItem('kk-grafik', grafik); localStorage.removeItem('kk-grafik-auto'); } catch {} Object.assign(awas, { tunda: 2, detik: 0, n: 0, awal: 0 }); pasangGrafik(); size(); grafikText(); }; grafikText();
   const musikText = () => { for (const id of ['bN', 'bO']) { $(id).textContent = musikOn ? 'Musik: nyala' : 'Musik: mati'; $(id).setAttribute('aria-pressed', musikOn); } };
   const gantiMusik = () => { musikOn = !musikOn; try { localStorage.setItem('kk-musik', +musikOn); } catch {} audio(); musikText(); }; $('bN').onclick = $('bO').onclick = gantiMusik; musikText();
   for (const e of ['pointerup', 'click', 'keydown']) addEventListener(e, () => { if (ac?.state !== 'running') audio(); }, true);
@@ -599,9 +622,9 @@ const boot = () => {
   fresh(); paintSky();
   if (S.mode === 'menu') show('menu');
   $('bS').disabled = false; $('bS').textContent = 'Mulai antar'; tulisRekor();
-  window.kurir = { S, garage, key, CFG, solids, step, laut, arah, warungs, homes, diAir, sky, PELANGGAN, muatan, paintSky, daily, track, MISI, misi: () => misi };   // untuk coba-coba lewat konsol
+  window.kurir = { S, garage, key, CFG, solids, step, laut, arah, warungs, homes, diAir, sky, grafik: () => tingkat, info: () => renderer.info.render, PELANGGAN, muatan, paintSky, daily, track, MISI, misi: () => misi };   // untuk coba-coba lewat konsol
   let prev = performance.now();
-  renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - prev) / 1000), t = now / 1000; prev = now;
+  renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - prev) / 1000), t = now / 1000; awasi(now - prev); prev = now;
     if (S.mode !== 'pause') for (let r = dt; r > 1e-5; r -= .02) step(Math.min(r, .02));
     if ((toastT -= dt) < 0) { $('toast').classList.remove('on'); if (pesan.length && S.mode === 'play') { toast(pesan.shift(), 'good'); sfx.cash(); } }
     if (engG) { eng.frequency.value = 48 + Math.abs(S.v) * 7; engG.gain.value = S.mode === 'play' && !muted ? .035 + Math.abs(S.v) * .0015 : 0; }
