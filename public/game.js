@@ -12,6 +12,13 @@ const boot = () => {
 
   const BONUS = { hujan: .3, malam: .2 };   // tambahan bayaran
   const NELAYAN = { harga: 150000, bonus: .25 };   // kampung kedua: harga buka dan tambahan bayaran
+  // Pesanan khusus: peluang muncul setelah antaran pertama, dan sifat tiap jenis.
+  // bayar = tambahan bayaran, guncang = pengali kerusakan, polisi = batas aman polisi tidur, cair = kondisi hilang per detik, belok/tarik = pengali kendali
+  const PELUANG = .6, PELANGGAN = {
+    buru: { siapa: laut => laut ? 'Juragan Kapal' : 'Bu RT', info: 'Tidak sabaran', tip: 8000, ambil: laut => `${laut ? 'Juragan Kapal' : 'Bu RT'} tidak sabar, ngebut!` },
+    kue: { barang: 'kue ulang tahun', info: 'Jangan terguncang', bayar: .6, guncang: 1.8, polisi: 6, ambil: () => 'Kue ulang tahun, pelan di polisi tidur!' },
+    es: { barang: 'es balok', info: 'Mencair, cepat antar', bayar: .5, cair: 1, ambil: () => 'Es balok mulai mencair!' },
+    galon: { barang: 'galon air', info: 'Berat, susah belok', bayar: .5, belok: .7, tarik: .65, waktu: 1.2, ambil: () => 'Galon berat, belok lebih awal!' } };
   // Upgrade bengkel: harga per tingkat dan penjelasan. Efeknya dipakai di drive(), hurt(), dan horn()
   const PRICES = [40000, 90000, 180000];
   const UPS = [
@@ -330,6 +337,12 @@ const boot = () => {
 
   const me = new THREE.Group(), PAINT = ['#d62f2a', '#1f6fc4', '#23272a', '#f08a1c'];
   let mine; const dress = () => { if (mine) { me.remove(mine); mine.geometry.dispose(); } mine = bike(PAINT[garage.mesin], '#0b8a8f', '#ffd23f', true); me.add(mine); }; dress(); me.rotation.order = 'YXZ'; scene.add(me);
+  // Pesanan khusus terlihat di atas boks
+  const muatan = {
+    kue: new Build().cyl(0, .03, 0, .4, .4, .05, '#fff', 18).cyl(0, .2, 0, .32, .32, .3, '#f59ab5', 18).cyl(0, .37, 0, .34, .34, .08, '#fff6e6', 18).cyl(0, .5, 0, .2, .2, .2, '#f59ab5', 16).cyl(0, .61, 0, .21, .21, .05, '#fff6e6', 16).box(-.09, .62, 0, .04, .2, .04, '#1f6fc4').box(.09, .62, 0, .04, .2, .04, '#d62f2a').box(0, .62, .09, .04, .2, .04, '#2c9a6a'),
+    es: new Build().box(-.17, 0, 0, .32, .42, .56, '#bfeaf7').box(.17, 0, 0, .32, .5, .56, '#e3f8fd'),
+    galon: new Build().cyl(0, .34, 0, .33, .33, .62, '#4aa8e0', 16).cyl(0, .22, 0, .345, .345, .05, '#8fd0f2', 16).cyl(0, .46, 0, .345, .345, .05, '#8fd0f2', 16).cyl(0, .73, 0, .12, .3, .18, '#4aa8e0', 16).cyl(0, .86, 0, .11, .11, .1, '#1c5f9c', 12) };
+  for (const k in muatan) { const m = muatan[k] = muatan[k].mesh(); m.position.set(0, 1.7, -.86); m.visible = false; me.add(m); }
   const lamp = new THREE.SpotLight('#ffe9b5', 0, 48, .52, .7, 1.2); lamp.position.set(0, 1.5, .8); lamp.target.position.set(0, 0, 13); me.add(lamp, lamp.target);
   const carGlow = [];
   const PANAH = { depan: 5, tinggi: 4.1, miring: .75, ukuran: .8 };   // jarak panah penunjuk arah dari pengemudi (meter), kemiringan (radian), dan ukurannya
@@ -384,9 +397,9 @@ const boot = () => {
   const sfx = { thunder() { tone(70, 0, 1.6, 'sawtooth', .16, 28); tone(48, .25, 1.8, 'triangle', .22, 25); }, splash() { tone(700, 0, .2, 'triangle', .08, 160); }, cricket() { for (let k = 0; k < 4; k++) tone(4300, k * .06, .04, 'sine', .018); }, horn() { tone(440, 0, .14); tone(554, 0, .14); tone(440, .18, .22); tone(554, .18, .22); }, pick() { tone(520, 0, .12, 'triangle', .15); tone(780, .1, .2, 'triangle', .15); }, cash() { [523, 659, 784, 1047].forEach((f, k) => tone(f, k * .08, .22, 'triangle', .15)); }, crash() { tone(130, 0, .3, 'sawtooth', .2, 40); }, cluck() { tone(900, 0, .08, 'square', .06, 600); tone(1200, .1, .18, 'square', .06, 700); }, tick() { tone(880, 0, .06, 'square', .04); }, end() { [440, 370, 294].forEach((f, k) => tone(f, k * .2, .3, 'triangle', .15)); } };
 
   // ---------- Jalannya permainan ----------
-  const ITEMS = laut ? ['ikan asin', 'es balok', 'jaring baru', 'udang segar', 'cumi sekilo', 'terasi', 'pempek', 'kopi termos'] : ['nasi uduk', 'bakso kuah', 'galon mini', 'kue lapis', 'telur sekilo', 'es cendol', 'gorengan hangat', 'sayur asem'], NAMES = laut ? ['Pak Nakhoda', 'Bu Laksmi', 'Bang Jaka', 'Mak Ijah', 'Pak Karang', 'Mbak Ombak', 'Cak Rahmat', 'Wak Dul'] : ['Bu Siti', 'Pak RT', 'Mas Joko', 'Teh Rina', 'Pak Haji', 'Mbak Ayu', 'Bang Ucok', 'Nenek Ijah'];
+  const ITEMS = laut ? ['ikan asin', 'rumput laut', 'jaring baru', 'udang segar', 'cumi sekilo', 'terasi', 'pempek', 'kopi termos'] : ['nasi uduk', 'bakso kuah', 'galon mini', 'kue lapis', 'telur sekilo', 'es cendol', 'gorengan hangat', 'sayur asem'], NAMES = laut ? ['Pak Nakhoda', 'Bu Laksmi', 'Bang Jaka', 'Mak Ijah', 'Pak Karang', 'Mbak Ombak', 'Cak Rahmat', 'Wak Dul'] : ['Bu Siti', 'Pak RT', 'Mas Joko', 'Teh Rina', 'Pak Haji', 'Mbak Ayu', 'Bang Ucok', 'Nenek Ijah'];
   const best = { v: store.get(REKOR) }, S = { mode: 'menu' }, key = {};
-  const fresh = () => Object.assign(S, { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2, v: 0, y: 0, vy: 0, lean: 0, money: 0, time: CFG.startTime, done: 0, hens: 0, condSum: 0, slip: 0, sent: false, won: 0, runtun: 0, aman: { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2 }, cond: 100, has: false, item: '', who: '', target: null, dist: 0, shake: 0, safe: 0, last: null });
+  const fresh = () => Object.assign(S, { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2, v: 0, y: 0, vy: 0, lean: 0, money: 0, time: CFG.startTime, done: 0, hens: 0, condSum: 0, slip: 0, sent: false, won: 0, runtun: 0, aman: { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2 }, cond: 100, has: false, item: '', who: '', jenis: null, lecet: 0, batas: 0, target: null, dist: 0, shake: 0, safe: 0, last: null });
   // Jarak lewat jalan. Kalau tujuan di seberang kanal, dihitung lewat jembatan yang paling dekat.
   const lewat = (a, b) => JEMBATAN.reduce((q, x) => Math.abs(a.x - x) + Math.abs(b.x - x) < Math.abs(a.x - q) + Math.abs(b.x - q) ? x : q);
   const beda = (a, b) => laut && seberang(a.z) !== seberang(b.z);
@@ -394,19 +407,22 @@ const boot = () => {
   // Titik yang ditunjuk panah: tujuan, atau jembatan dulu kalau harus menyeberang
   const arah = () => { const t = S.target; if (!beda(S, t)) return t; const x = lewat(S, t), z0 = seberang(S.z) ? 3 * P : 2 * P; return Math.abs(S.x - x) > 3.5 ? { x, z: z0 } : { x, z: 5 * P - z0 }; };
   const setTarget = (list, min) => { const l = list.filter(p => walk(p, S) > min); S.target = pick(l.length ? l : list); S.dist = walk(S.target, S);
-    if (S.done || S.has) S.time = Math.min(CFG.maxTime, S.time + S.dist / Math.min(24, 9 + S.done * .7) + 1.5); label(); };
-  const wantPickup = () => { S.has = false; S.cond = 100; S.item = pick(ITEMS); S.who = pick(NAMES); setTarget(warungs, 25); };
+    if (S.done || S.has) S.time = Math.min(CFG.maxTime, S.time + S.dist / Math.min(24, 9 + S.done * .7) * (S.has && S.jenis?.waktu || 1) + 1.5); label(); };
+  const wantPickup = () => { S.has = false; S.cond = 100; const lalu = S.jenis; S.jenis = S.done && Math.random() < PELUANG ? pick(Object.values(PELANGGAN).filter(j => j !== lalu)) : null;
+    S.item = S.jenis?.barang || pick(ITEMS); S.who = S.jenis?.siapa?.(laut) || pick(NAMES); setTarget(warungs, 25); };
   const label = () => { const t = S.target; mark.position.set(t.x, 0, t.z); beam.material.color.set(S.has ? '#ff5a3c' : '#ffd23f');
-    $('oT').textContent = S.has ? `Antar ke ${t.kapal ? 'kapal ' : ''}${S.who}` : `Ambil di ${t.name}`; $('oS').textContent = S.item[0].toUpperCase() + S.item.slice(1);
+    $('oT').textContent = S.has ? `Antar ke ${t.kapal ? 'kapal ' : ''}${S.who}` : `Ambil di ${t.name}`; $('oS').textContent = S.item[0].toUpperCase() + S.item.slice(1) + (S.jenis?.siapa && !S.has ? ` untuk ${S.who}` : ''); $('oP').hidden = !S.jenis; sifat();
+    for (const k in muatan) muatan[k].visible = S.has && S.jenis === PELANGGAN[k];
     const side = Math.round((t.z / P)) * P > t.z ? -1 : 1; fans.forEach((f, k) => { f.visible = S.has && !k; if (t.kapal) f.position.set(t.x + 1.9, .1, t.z + 3); else f.position.set(t.x + 3.4, .1, t.z - side * 2.2); }); };
+  const sifat = () => { const j = S.jenis; if (!j) return; if (j.cair) muatan.es.scale.setScalar(.45 + S.cond * .0055); const s = j.bayar ? `${j.info} · +${j.bayar * 100}%` : !S.has ? `${j.info} · tip ${rp(j.tip)}` : S.batas > 0 ? `Tip ${rp(j.tip)} · ${Math.ceil(S.batas)} dtk` : 'Tip hangus'; if ($('oP').textContent !== s) $('oP').textContent = s; };
   let toastT = 0;
-  const toast = (m, c = '') => { const t = $('toast'); t.textContent = m; t.className = 'on ' + c; toastT = 1.7; };
-  const hurt = (n, msg) => { n *= 1 - .22 * garage.boks; S.shake = Math.min(1, S.shake + n / 25); if (S.has) { S.cond = Math.max(0, S.cond - n); if (!S.cond) { toast('Paket hancur, ambil yang baru', 'bad'); wantPickup(); return; } } toast(msg, 'bad'); };
+  const toast = (m, c = '') => { const t = $('toast'); t.textContent = m; t.className = 'on ' + c; toastT = m.length > 24 ? 2.4 : 1.7; };
+  const hurt = (n, msg) => { n *= (1 - .22 * garage.boks) * (S.has && S.jenis?.guncang || 1); S.shake = Math.min(1, S.shake + n / 25); if (S.has) { S.lecet += n; S.cond = Math.max(0, S.cond - n); if (!S.cond) { toast('Paket hancur, ambil yang baru', 'bad'); wantPickup(); return; } } toast(msg, 'bad'); };
   const arrive = () => {
-    if (!S.has) { S.has = true; S.cond = 100; sfx.pick(); setTarget(laut && Math.random() < .25 ? homes.filter(h => h.kapal) : homes, 45); toast('Paket diambil, gas!'); return; }
-    const pay = Math.round((4000 + S.dist * 70) * (S.cond / 100) * bonus() / 500) * 500, tip = S.cond > 95 ? 2000 : 0;
-    S.money += pay + tip; garage.uang += pay + tip; saveGarage(); S.done++; S.condSum += S.cond; sfx.cash(); toast(`+${rp(pay + tip)}${tip ? ' termasuk tip mulus' : ''}`, 'good');
-    S.runtun = tip ? S.runtun + 1 : 0; track('antar', 1); track('uang', S.money); track('runtun', S.runtun); if (tip) track('mulus', 1); if (!S.hens) track('bersih', S.done);
+    if (!S.has) { S.has = true; S.cond = 100; S.lecet = 0; sfx.pick(); setTarget(laut && Math.random() < .25 ? homes.filter(h => h.kapal) : homes, 45); S.batas = S.jenis?.tip ? S.dist / 11 + 4 : 0; sifat(); toast(S.jenis?.ambil(laut) || 'Paket diambil, gas!'); return; }
+    const pay = Math.round((4000 + S.dist * 70) * (S.cond / 100) * bonus() * (1 + (S.jenis?.bayar || 0)) / 500) * 500, mulus = S.lecet < 5, cepat = S.batas > 0 ? S.jenis.tip : 0, tip = (mulus ? 2000 : 0) + cepat;
+    S.money += pay + tip; garage.uang += pay + tip; saveGarage(); S.done++; S.condSum += S.cond; sfx.cash(); toast(`+${rp(pay + tip)}${cepat ? ', tip kilat!' : mulus ? ' termasuk tip mulus' : ''}`, 'good');
+    S.runtun = mulus ? S.runtun + 1 : 0; track('antar', 1); track('uang', S.money); track('runtun', S.runtun); if (mulus) track('mulus', 1); if (!S.hens) track('bersih', S.done);
     if (sky.hujan) track('hujan', 1); if (sky.malam) track('malam', 1); if (sky.hujan && sky.malam) track('badai', 1);
     wantPickup();
   };
@@ -420,14 +436,15 @@ const boot = () => {
     else { S.v -= S.v * Math.min(1, into / Math.abs(S.v) * 5 * dt); const side = Math.sign(fx * nz - fz * nx) || 1, tx = nz * side, tz = -nx * side, want = Math.atan2(tx * Math.sign(S.v), tz * Math.sign(S.v)); let d = want - S.a; d = Math.atan2(Math.sin(d), Math.cos(d)); S.a += d * Math.min(1, 5 * dt); }
   };
   const drive = dt => {
+    if (S.has && S.jenis) { S.batas = Math.max(0, S.batas - dt); if (S.jenis.cair) S.cond = Math.min(S.cond, Math.max(15, S.cond - S.jenis.cair * (1 - .22 * garage.boks) * dt)); }
     const gas = key.ArrowUp || key.KeyW, back = key.ArrowDown || key.KeyS, brk = key.Space, st = (key.ArrowLeft || key.KeyA ? 1 : 0) - (key.ArrowRight || key.KeyD ? 1 : 0);
     const mud = inPaddy(), off = Math.abs(S.x - Math.round(S.x / P) * P) > ROAD / 2 && Math.abs(S.z - Math.round(S.z / P) * P) > ROAD / 2, brake = (CFG.brake + garage.rem * 7) * (sky.hujan ? .62 : 1), top = (CFG.topSpeed + garage.mesin * 1.8) * (mud ? .3 : laut && S.z > TEPI && !DERMAGA.some(d => Math.abs(S.x - d) < 2.8) && S.z < UJUNG - 12 ? .5 : off ? .75 : 1);
-    if (gas && !brk) S.v += (S.v < 0 ? brake : (CFG.accel + garage.mesin * 2.5) * (1 - S.v / top)) * dt;
+    if (gas && !brk) S.v += (S.v < 0 ? brake : (CFG.accel + garage.mesin * 2.5) * (S.has && S.jenis?.tarik || 1) * (1 - S.v / top)) * dt;
     if (back || brk) { if (S.v > 0) S.v = Math.max(0, S.v - brake * dt); else if (back) S.v = Math.max(-5, S.v - 9 * dt); }
     if (!gas && !back) S.v -= Math.sign(S.v) * Math.min(Math.abs(S.v), 4 * dt);
     if (S.v > top) S.v -= (S.v - top) * 4 * dt;
     S.steer = (S.steer || 0) + (st - (S.steer || 0)) * Math.min(1, 9 * dt);
-    const a0 = S.a; S.a += S.steer * (2.7 + garage.rem * .25) * Math.min(1, Math.abs(S.v) / 4) * (1 - .32 * Math.abs(S.v) / CFG.topSpeed) * Math.sign(S.v) * dt;
+    const a0 = S.a; S.a += S.steer * (S.has && S.jenis?.belok || 1) * (2.7 + garage.rem * .25) * Math.min(1, Math.abs(S.v) / 4) * (1 - .32 * Math.abs(S.v) / CFG.topSpeed) * Math.sign(S.v) * dt;
     // Jalan basah: arah laju terlambat mengikuti arah motor, ban yang lebih baik mengurangi selip
     S.slip = sky.hujan ? clamp((S.slip + S.a - a0) * Math.exp(-(4.2 + garage.rem * 1.6) * dt), -.6, .6) : 0;
     const ox = S.x, oz = S.z, go = S.a - S.slip; S.x += Math.sin(go) * S.v * dt; S.z += Math.cos(go) * S.v * dt;
@@ -439,7 +456,7 @@ const boot = () => {
     if (diAir(S.x, S.z)) { kecebur(); return; }
     if (laut && ![-2, 0, 2].some(a => [-2, 0, 2].some(b => diAir(S.x + a, S.z + b)))) S.aman = { x: S.x, z: S.z, a: S.z > TEPI ? Math.PI : S.a };
     for (const b of bumps) { const u = b.alongX ? S.x - b.x : S.z - b.z, p = b.alongX ? ox - b.x : oz - b.z, w = b.alongX ? S.z - b.z : S.x - b.x;
-      if (Math.abs(w) < 3.6 && (u > 0) !== (p > 0) && S.y < .1) { const v = Math.abs(S.v); S.vy = 1 + v * .22; if (v > CFG.bumpLimit) { hurt((v - CFG.bumpLimit) * 1.4 + 3, 'Polisi tidur!'); tone(90, 0, .15, 'square', .12); } } }
+      if (Math.abs(w) < 3.6 && (u > 0) !== (p > 0) && S.y < .1) { const v = Math.abs(S.v); S.vy = 1 + v * .22; const aman = S.has && S.jenis?.polisi || CFG.bumpLimit; if (v > aman) { hurt((v - aman) * 1.4 + 3, 'Polisi tidur!'); tone(90, 0, .15, 'square', .12); } } }
     S.vy -= 16 * dt; S.y += S.vy * dt; if (S.y < 0) { S.y = 0; S.vy = 0; }
     if (Math.hypot(S.x - S.target.x, S.z - S.target.z) < 3.1) arrive();
   };
@@ -490,7 +507,7 @@ const boot = () => {
     arrow.visible = mark.visible = S.mode !== 'menu' && S.mode !== 'shop'; if (S.mode === 'shop') fans[0].visible = false;
     if (S.target) { { const dx = S.x - cam.position.x, dz = S.z - cam.position.z, f = PANAH.depan / (Math.hypot(dx, dz) || 1); arrow.position.set(S.x + dx * f, PANAH.tinggi + S.y + (calm ? 0 : Math.sin(t * 5) * .08), S.z + dz * f); } arrow.rotation.y = Math.atan2(S.x - cam.position.x, S.z - cam.position.z); jarum.rotation.y = Math.atan2(arah().x - S.x, arah().z - S.z) - arrow.rotation.y; fans[0].rotation.y = Math.atan2(S.x - fans[0].position.x, S.z - fans[0].position.z); if (!calm) { fans[0].position.y = .1 + Math.abs(Math.sin(t * 6)) * .25; ring.scale.setScalar(1 + Math.sin(t * 4) * .06); } }
   };
-  const hud = t => { $('money').textContent = rp(S.money); const s = Math.ceil(S.time); if (+$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); };
+  const hud = t => { $('money').textContent = rp(S.money); const s = Math.ceil(S.time); if (+$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); if (S.has) sifat(); };
 
   const show = m => { S.mode = m; $('start').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('end').hidden = m !== 'end'; $('shop').hidden = m !== 'shop'; $('misi').hidden = $('papan').hidden = $('desa').hidden = true; $('bV').innerHTML = $('bW').innerHTML = `Peta<small>${laut ? 'Nelayan' : 'Sawah'}</small>`; if (m !== 'play' && m !== 'pause') today();
     $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; $('bN').hidden = m === 'play' || m === 'pause'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
@@ -580,7 +597,7 @@ const boot = () => {
   fresh(); paintSky();
   if (S.mode === 'menu') show('menu');
   $('bS').disabled = false; $('bS').textContent = 'Mulai antar'; tulisRekor();
-  window.kurir = { S, garage, key, CFG, solids, step, laut, arah, warungs, homes, diAir, sky, paintSky, daily, track, MISI, misi: () => misi };   // untuk coba-coba lewat konsol
+  window.kurir = { S, garage, key, CFG, solids, step, laut, arah, warungs, homes, diAir, sky, PELANGGAN, muatan, paintSky, daily, track, MISI, misi: () => misi };   // untuk coba-coba lewat konsol
   let prev = performance.now();
   renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - prev) / 1000), t = now / 1000; prev = now;
     if (S.mode !== 'pause') for (let r = dt; r > 1e-5; r -= .02) step(Math.min(r, .02));

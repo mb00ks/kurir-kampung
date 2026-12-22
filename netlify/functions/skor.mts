@@ -8,7 +8,7 @@ const { sql, pool } = getDatabase();
 pool.on("error", (e: Error) => console.warn("Koneksi database terputus:", e.message));
 
 const TOP = 20;
-const MAX_PER_PAKET = 70000; // bayaran tertinggi yang mungkin untuk satu paket, termasuk bonus dan tip
+const MAX_PER_PAKET = 110000; // bayaran tertinggi yang mungkin untuk satu paket, termasuk bonus dan tip
 const KATA_KASAR = ["anjing", "bangsat", "kontol", "memek", "ngentot", "jancok", "goblok", "tolol", "babi", "fuck", "shit"];
 
 type Baris = { nama: string; skor: number; paket: number; tag: string };
