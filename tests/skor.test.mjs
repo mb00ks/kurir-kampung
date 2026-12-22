@@ -4,8 +4,8 @@ import { NetlifyDB } from "@netlify/database-dev";
 
 const db = new NetlifyDB();
 let handler;
-const api = async (method, body) => {
-  const r = await handler(new Request("http://lokal/api/skor", { method, ...(body && { body: JSON.stringify(body) }) }));
+const api = async (method, body, kampung = 1) => {
+  const r = await handler(new Request(`http://lokal/api/skor?kampung=${kampung}`, { method, ...(body && { body: JSON.stringify(body) }) }));
   return { status: r.status, data: await r.json() };
 };
 const kunci = (n) => n.toString(16).padStart(32, "0");
@@ -49,4 +49,15 @@ test("koneksi database dipakai ulang", async () => {
   for (let i = 0; i < 10; i++) await api("GET");
   pg.Client.prototype.connect = asli;
   assert.ok(dibuka <= 1, `${dibuka} koneksi baru untuk 10 permintaan`);
+});
+
+test("papan tiap kampung terpisah, hapus berlaku untuk keduanya", async () => {
+  const isi = { kunci: kunci(500), nama: "Nelayan", skor: 65000, paket: 1 };
+  const { data } = await api("POST", isi, 2);
+  assert.deepEqual([data.peringkat, data.minggu.length], [1, 1]);
+  assert.ok(!(await api("GET")).data.semua.some((p) => p.nama === "Nelayan"));
+  await api("POST", { ...isi, skor: 60000 }, 1);
+  assert.equal((await api("GET", undefined, 2)).data.minggu[0].skor, 65000);
+  await api("DELETE", { kunci: kunci(500) }, 1);
+  assert.equal((await api("GET", undefined, 2)).data.minggu.length, 0);
 });

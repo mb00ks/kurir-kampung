@@ -3,6 +3,8 @@
 Game 3D di browser: antar paket naik motor bebek keliling kampung sebelum waktu habis.
 Dibuat dengan Three.js, tanpa proses build untuk versi online.
 
+Ada dua kampung. Kampung Sawah terbuka sejak awal, Kampung Nelayan dibuka dengan uang tabungan.
+
 ## Susunan
 
 | Lokasi | Isi |
@@ -23,6 +25,7 @@ Pengaturan ada di bagian atas `public/game.js`:
 - `CFG`: waktu, kecepatan, jumlah ayam, gerobak, dan motor lain
 - `BONUS`: tambahan bayaran saat hujan dan malam
 - `PRICES`: harga upgrade bengkel
+- `NELAYAN`: harga buka dan tambahan bayaran Kampung Nelayan
 - `MISI` dan `HADIAH`: misi harian
 
 Kalau bayaran per paket dinaikkan, sesuaikan `MAX_PER_PAKET` di `netlify/functions/skor.mts`,

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Kurir Kampung</title>
-<meta name="description" content="Kurir Kampung, game 3D mengantar paket naik motor bebek di kampung Indonesia. Pemain mengambil pesanan di warung, mengantarnya ke rumah warga sebelum waktu habis, menghindari ayam, gerobak, dan polisi tidur, lalu membeli upgrade motor di bengkel. Ada misi harian, dan bisa dimainkan sore cerah, hujan, atau malam. Tampilannya low-poly cerah dengan atap genteng dan bendera merah putih. Mirip Crazy Taxi atau delivery game arkade.">
+<meta name="description" content="Kurir Kampung, game 3D mengantar paket naik motor bebek di kampung Indonesia. Pemain mengambil pesanan di warung, mengantarnya ke rumah warga sebelum waktu habis, menghindari ayam, gerobak, dan polisi tidur, lalu membeli upgrade motor di bengkel. Ada dua kampung, misi harian, papan skor, dan bisa dimainkan sore cerah, hujan, atau malam. Tampilannya low-poly cerah dengan atap genteng dan bendera merah putih. Mirip Crazy Taxi atau delivery game arkade.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css"></head><body>
 <canvas id="view" aria-label="Kampung tiga dimensi tempat kurir mengantar paket"></canvas>
@@ -19,16 +19,18 @@
  <dl class="keys"><dt><b>W A S D</b> atau panah</dt><dd>Gas dan belok</dd><dt><b>Spasi</b></dt><dd>Rem</dd><dt><b>H</b></dt><dd>Klakson, ayam minggir</dd><dt><b>P</b></dt><dd>Jeda</dd></dl>
  <p class="tip">Celah di antara rumah bisa jadi jalan pintas. Pelan-pelan di polisi tidur, apalagi saat jalan basah.</p>
  <div class="sky" role="group" aria-label="Suasana"><button data-s="hujan" aria-pressed="false">Hujan<small>Bayaran +30%</small></button><button data-s="malam" aria-pressed="false">Malam<small>Bayaran +20%</small></button></div>
- <button class="go" id="bS" disabled>Memuat kampung…</button><div class="duo"><button id="bD">Misi harian</button><button id="bG">Bengkel</button><button id="bK" hidden>Papan<small>Skor</small></button></div><span id="best0"></span></section>
+ <button class="go" id="bS" disabled>Memuat kampung…</button><div class="duo"><button id="bD">Misi harian</button><button id="bG">Bengkel</button><button id="bV">Peta</button><button id="bK" hidden>Papan<small>Skor</small></button></div><span id="best0"></span></section>
 <section class="panel" id="pause" hidden><h2 style="font-size:44px">Istirahat dulu</h2><p>Waktu berhenti. Paketnya aman di boks.</p><ul id="pL" class="misi"></ul><button class="go" id="bC">Lanjut antar</button><button id="bR">Ulang dari awal</button></section>
 <section class="panel" id="end" hidden><h2 style="font-size:36px">Waktu habis!</h2><div><div class="big" id="eM"></div><span id="eB"></span></div>
  <dl><dt>Paket terkirim</dt><dd id="eD"></dd><dt>Rata-rata kondisi paket</dt><dd id="eC"></dd><dt>Ayam tersenggol</dt><dd id="eA"></dd></dl><p id="eW" class="big" hidden></p><form id="fS" hidden><input id="fN" maxlength="14" autocomplete="nickname" placeholder="Nama panggilan" aria-label="Nama panggilan untuk papan skor"><button id="fB">Kirim skor</button><small id="fI" role="status">Nama terlihat oleh semua pemain</small></form><p id="eN"></p><div class="sky" role="group" aria-label="Suasana"><button data-s="hujan" aria-pressed="false">Hujan<small>Bayaran +30%</small></button><button data-s="malam" aria-pressed="false">Malam<small>Bayaran +20%</small></button></div>
- <button class="go" id="bA">Main lagi</button><div class="duo"><button id="bF">Misi harian</button><button id="bE">Bengkel</button><button id="bL" hidden>Papan<small>Skor</small></button></div></section>
+ <button class="go" id="bA">Main lagi</button><div class="duo"><button id="bF">Misi harian</button><button id="bE">Bengkel</button><button id="bW">Peta</button><button id="bL" hidden>Papan<small>Skor</small></button></div></section>
 <section class="panel" id="misi" hidden><h2 style="font-size:40px">Misi harian</h2><p id="mB"></p>
  <ul id="mL" class="misi"></ul><button class="go" id="mG">Mulai antar</button><button id="mX">Kembali</button></section>
-<section class="panel" id="papan" hidden><h2 style="font-size:40px">Papan skor</h2>
+<section class="panel" id="papan" hidden><div><h2 style="font-size:40px">Papan skor</h2><span id="kD"></span></div>
  <div class="sky"><button id="kM" aria-pressed="true">Minggu ini</button><button id="kS" aria-pressed="false">Sepanjang masa</button></div>
  <p id="kN" role="status"></p><ol id="kL"></ol><button class="go" id="kX">Kembali</button><button id="kH" hidden>Hapus skor saya</button></section>
+<section class="panel" id="desa" hidden><h2 style="font-size:40px">Pilih kampung</h2><p>Tabungan <span class="big uang" id="dM"></span></p>
+ <ul id="dL" class="daftar"></ul><p id="dN" role="status"></p><button class="go" id="dX">Kembali</button></section>
 <section class="panel" id="shop" hidden><h2 style="font-size:40px">Bengkel</h2><p>Tabungan <span class="big" id="gM"></span></p>
  <ul id="gL"></ul><button class="go" id="gB">Mulai antar</button><button id="gX">Kembali</button></section>
 <script>window.KK_API = '/api/skor'</script>
