@@ -14,6 +14,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #hud button{pointer-events:auto}
 #left{position:absolute;left:0;top:0;width:min(250px,calc(100% - 132px))}
 #money{font-size:30px;background:var(--teal);color:#fff;padding:9px 14px;border-radius:12px 12px 0 0}
+#money{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#mK{background:var(--yel);color:var(--ink);border-radius:8px;padding:1px 9px;font-size:22px;line-height:1.2}#mK:empty{display:none}#mK.baru{animation:muncul .4s}
+@keyframes muncul{0%{transform:scale(.4)}60%{transform:scale(1.35)}}@media(prefers-reduced-motion:reduce){#mK.baru{animation:none}}
 #order{background:var(--pap);padding:9px 14px 11px;border-radius:0 0 12px 12px;font-size:15px;line-height:1.3}
 #oP{display:block;width:fit-content;margin-top:4px;padding:1px 8px;border-radius:6px;background:var(--yel);font-weight:700;font-size:14px}
 #order b{display:block;font-size:16px}
@@ -90,3 +93,4 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(max-width:600px){#toast{left:0;transform:none;max-width:calc(50% - 44px);font-size:18px;padding:8px 12px;text-align:left}.touch #toast{bottom:88px}.badge.touch #toast{bottom:142px}}
 @media(max-height:520px) and (min-width:601px){.touch #toast{left:142px;transform:none;max-width:calc(50% - 190px);font-size:18px;padding:8px 12px;text-align:left}}
 @media(max-width:600px){.badge .panel{padding-bottom:74px;max-height:93%}}
+@media(max-width:370px){#money{font-size:19px;padding:7px 10px}#mK{font-size:16px;padding:1px 6px}#order{padding:6px 10px 9px;font-size:13px}#order b{font-size:14px}#oP{font-size:11.5px;padding:1px 5px;white-space:nowrap}}
