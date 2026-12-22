@@ -332,9 +332,14 @@ const boot = () => {
   let mine; const dress = () => { if (mine) { me.remove(mine); mine.geometry.dispose(); } mine = bike(PAINT[garage.mesin], '#0b8a8f', '#ffd23f', true); me.add(mine); }; dress(); me.rotation.order = 'YXZ'; scene.add(me);
   const lamp = new THREE.SpotLight('#ffe9b5', 0, 48, .52, .7, 1.2); lamp.position.set(0, 1.5, .8); lamp.target.position.set(0, 0, 13); me.add(lamp, lamp.target);
   const carGlow = [];
-  const PANAH = { depan: 5, tinggi: 4.1 };   // jarak panah penunjuk arah dari pengemudi, dalam meter
-  const arrow = new Build().add(new THREE.ConeGeometry(.42, .8, 4).rotateX(Math.PI / 2), '#ffd23f', 0, 0, .5).box(0, -.12, -.25, .26, .24, .8, '#ffd23f').mesh(false); scene.add(arrow);
-  arrow.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  const PANAH = { depan: 5, tinggi: 4.1, miring: .75, ukuran: .8 };   // jarak panah penunjuk arah dari pengemudi (meter), kemiringan (radian), dan ukurannya
+  // Panah tebal di bidang yang miring ke arah kamera, supaya bentuknya terbaca ke segala arah. Terang-gelapnya dicat menurut arah sisi.
+  const arrow = new THREE.Group(), jarum = (() => {
+    const b = new THREE.Shape(); [[0, 1.15], [1, .05], [.42, .05], [.42, -1], [-.42, -1], [-.42, .05], [-1, .05]].forEach(([x, y], k) => k ? b.lineTo(x, y) : b.moveTo(x, y));
+    const g = new THREE.ExtrudeGeometry(b, { depth: .34, bevelEnabled: true, bevelThickness: .07, bevelSize: .07, bevelSegments: 1 }).translate(0, 0, -.17).rotateX(Math.PI / 2), n = g.attributes.normal, w = [], c = new THREE.Color(), gelap = new THREE.Color('#b35c00'), terang = new THREE.Color('#ffd92e');
+    for (let k = 0; k < n.count; k++) { const y = n.getY(k); c.copy(gelap).lerp(terang, y > .9 ? 1 : y > .2 ? .72 : .12 + .14 * Math.abs(n.getX(k))); w.push(c.r, c.g, c.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(w, 3)); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+  })(); arrow.rotation.order = 'YXZ'; arrow.rotation.x = -PANAH.miring; arrow.scale.setScalar(PANAH.ukuran); arrow.add(jarum); scene.add(arrow);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 16, 28, 1, true).translate(0, 8, 0), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }));
   const ring = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.9, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff' })); ring.position.y = .1;
   const mark = new THREE.Group(); mark.add(beam, ring); scene.add(mark);
@@ -483,7 +488,7 @@ const boot = () => {
     if (laut) { suar.rotation.y = calm ? 2.4 : t * .5; if (!calm) { armada.position.y = Math.sin(t * 1.3) * .07; ombak.position.z = Math.sin(t * .5) * 2.2; } }
     const c = S.mode === 'menu' ? warungs[0] : S; sun.target.position.set(c.x, 0, c.z); sun.position.set(c.x + 42, 58, c.z + 30);
     arrow.visible = mark.visible = S.mode !== 'menu' && S.mode !== 'shop'; if (S.mode === 'shop') fans[0].visible = false;
-    if (S.target) { { const dx = S.x - cam.position.x, dz = S.z - cam.position.z, f = PANAH.depan / (Math.hypot(dx, dz) || 1); arrow.position.set(S.x + dx * f, PANAH.tinggi + S.y + (calm ? 0 : Math.sin(t * 5) * .08), S.z + dz * f); } arrow.rotation.y = Math.atan2(arah().x - S.x, arah().z - S.z); fans[0].rotation.y = Math.atan2(S.x - fans[0].position.x, S.z - fans[0].position.z); if (!calm) { fans[0].position.y = .1 + Math.abs(Math.sin(t * 6)) * .25; ring.scale.setScalar(1 + Math.sin(t * 4) * .06); } }
+    if (S.target) { { const dx = S.x - cam.position.x, dz = S.z - cam.position.z, f = PANAH.depan / (Math.hypot(dx, dz) || 1); arrow.position.set(S.x + dx * f, PANAH.tinggi + S.y + (calm ? 0 : Math.sin(t * 5) * .08), S.z + dz * f); } arrow.rotation.y = Math.atan2(S.x - cam.position.x, S.z - cam.position.z); jarum.rotation.y = Math.atan2(arah().x - S.x, arah().z - S.z) - arrow.rotation.y; fans[0].rotation.y = Math.atan2(S.x - fans[0].position.x, S.z - fans[0].position.z); if (!calm) { fans[0].position.y = .1 + Math.abs(Math.sin(t * 6)) * .25; ring.scale.setScalar(1 + Math.sin(t * 4) * .06); } }
   };
   const hud = t => { $('money').textContent = rp(S.money); const s = Math.ceil(S.time); if (+$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); };
 
