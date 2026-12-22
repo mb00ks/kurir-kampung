@@ -1,0 +1,16 @@
+{
+  "name": "kurir-kampung",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build:offline": "python3 build.py"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.6",
+    "@netlify/functions": "^7.1.1"
+  },
+  "devDependencies": {
+    "@netlify/database-dev": "^1.0.2"
+  }
+}

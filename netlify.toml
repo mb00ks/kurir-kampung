@@ -1,0 +1,9 @@
+[build]
+  publish = "public"
+
+# Nama file di vendor memuat versinya, jadi aman disimpan lama di browser.
+# Kalau versi pustaka diganti, ganti juga nama filenya.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
