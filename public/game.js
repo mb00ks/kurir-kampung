@@ -422,7 +422,7 @@ const boot = () => {
   // ---------- Jalannya permainan ----------
   const ITEMS = laut ? ['ikan asin', 'rumput laut', 'jaring baru', 'udang segar', 'cumi sekilo', 'terasi', 'pempek', 'kopi termos'] : ['nasi uduk', 'bakso kuah', 'galon mini', 'kue lapis', 'telur sekilo', 'es cendol', 'gorengan hangat', 'sayur asem'], NAMES = laut ? ['Pak Nakhoda', 'Bu Laksmi', 'Bang Jaka', 'Mak Ijah', 'Pak Karang', 'Mbak Ombak', 'Cak Rahmat', 'Wak Dul'] : ['Bu Siti', 'Pak RT', 'Mas Joko', 'Teh Rina', 'Pak Haji', 'Mbak Ayu', 'Bang Ucok', 'Nenek Ijah'];
   const best = { v: store.get(REKOR) }, S = { mode: 'menu' }, key = {};
-  const fresh = () => Object.assign(S, { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2, v: 0, y: 0, vy: 0, lean: 0, money: 0, time: CFG.startTime, done: 0, hens: 0, condSum: 0, slip: 0, sent: false, won: 0, runtun: 0, beruntun: 0, aman: { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2 }, cond: 100, has: false, item: '', who: '', jenis: null, lecet: 0, batas: 0, target: null, dist: 0, shake: 0, safe: 0, last: null });
+  const fresh = () => Object.assign(S, { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2, v: 0, y: 0, vy: 0, lean: 0, money: 0, time: CFG.startTime, done: 0, hens: 0, condSum: 0, slip: 0, sent: false, won: 0, runtun: 0, beruntun: 0, pandu: null, aman: { x: warungs[0].x - 24, z: warungs[0].z, a: Math.PI / 2 }, cond: 100, has: false, item: '', who: '', jenis: null, lecet: 0, batas: 0, target: null, dist: 0, shake: 0, safe: 0, last: null });
   // Jarak lewat jalan. Kalau tujuan di seberang kanal, dihitung lewat jembatan yang paling dekat.
   const lewat = (a, b) => JEMBATAN.reduce((q, x) => Math.abs(a.x - x) + Math.abs(b.x - x) < Math.abs(a.x - q) + Math.abs(b.x - q) ? x : q);
   const beda = (a, b) => laut && seberang(a.z) !== seberang(b.z);
@@ -450,7 +450,7 @@ const boot = () => {
     wantPickup();
   };
   const kecebur = () => { splash(S.x, S.z, 22); sfx.splash(); sfx.crash(); S.time = Math.max(.1, S.time - 3); const a = S.aman; Object.assign(S, { x: a.x, z: a.z, a: a.a, v: 0, slip: 0, y: 0, vy: 0, lean: 0, safe: 1 }); snap = true; hurt(30, 'Kecebur! −3 detik'); };
-  const horn = () => { if (S.mode !== 'play') return; sfx.horn(); for (const h of hens) if (!h.off && Math.hypot(h.x - S.x, h.z - S.z) < 16 + garage.klakson * 7) { if (h.run <= 0) track('usir', 1); h.run = 1.6; const side = (h.x - S.x) * Math.cos(S.a) - (h.z - S.z) * Math.sin(S.a) >= 0 ? 1 : -1; h.a = S.a + side * Math.PI / 2; } };
+  const horn = () => { if (S.mode !== 'play') return; sfx.horn(); if (S.pandu) S.pandu.tiin = true; for (const h of hens) if (!h.off && Math.hypot(h.x - S.x, h.z - S.z) < 16 + garage.klakson * 7) { if (h.run <= 0) track('usir', 1); h.run = 1.6; const side = (h.x - S.x) * Math.cos(S.a) - (h.z - S.z) * Math.sin(S.a) >= 0 ? 1 : -1; h.a = S.a + side * Math.PI / 2; } };
   const inPaddy = () => paddies.some(p => Math.abs(p[0] - S.x) < INNER && Math.abs(p[1] - S.z) < INNER);
 
   const crash = (nx, nz, dt) => {      // tabrakan dengan arah normal (nx,nz)
@@ -530,13 +530,33 @@ const boot = () => {
     arrow.visible = mark.visible = S.mode !== 'menu' && S.mode !== 'shop'; if (S.mode === 'shop') fans[0].visible = false;
     if (S.target) { { const dx = S.x - cam.position.x, dz = S.z - cam.position.z, f = PANAH.depan / (Math.hypot(dx, dz) || 1); arrow.position.set(S.x + dx * f, PANAH.tinggi + S.y + (calm ? 0 : Math.sin(t * 5) * .08), S.z + dz * f); } arrow.rotation.y = Math.atan2(S.x - cam.position.x, S.z - cam.position.z); jarum.rotation.y = Math.atan2(arah().x - S.x, arah().z - S.z) - arrow.rotation.y; fans[0].rotation.y = Math.atan2(S.x - fans[0].position.x, S.z - fans[0].position.z); if (!calm) { fans[0].position.y = .1 + Math.abs(Math.sin(t * 6)) * .25; ring.scale.setScalar(1 + Math.sin(t * 4) * .06); } }
   };
-  const hud = t => { $('mU').textContent = rp(S.money); { const c = $('mK'), v = kali(S.runtun + 1) > 1 ? teksKali(S.runtun + 1) : ''; if (c.textContent !== v) { c.textContent = v; c.title = v && 'Pengali bayaran kalau paket berikutnya mulus'; c.classList.remove('baru'); void c.offsetWidth; c.classList.add('baru'); } } const s = Math.ceil(S.time); if (+$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); if (S.has) sifat(); };
+  const hud = t => { $('mU').textContent = rp(S.money); { const c = $('mK'), v = kali(S.runtun + 1) > 1 ? teksKali(S.runtun + 1) : ''; if (c.textContent !== v) { c.textContent = v; c.title = v && 'Pengali bayaran kalau paket berikutnya mulus'; c.classList.remove('baru'); void c.offsetWidth; c.classList.add('baru'); } } $('time').classList.toggle('latih', !!S.pandu); if (S.pandu) $('time').textContent = 'Latihan'; const s = Math.ceil(S.time); if (!S.pandu && +$('time').textContent !== s) { $('time').textContent = s; if (s <= 10) sfx.tick(); } if (!S.pandu) $('time').className = 'big' + (s <= 10 ? ' low' : ''); $('sV').textContent = Math.round(Math.abs(S.v) * 3.2); $('cond').hidden = !S.has; $('cB').style.width = S.cond + '%'; $('cB').style.background = S.cond < 45 ? '#d62f2a' : '#0b6e75'; drawMap(t); if (S.has) sifat(); };
 
   const show = m => { S.mode = m; $('start').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('end').hidden = m !== 'end'; $('shop').hidden = m !== 'shop'; $('misi').hidden = $('papan').hidden = $('desa').hidden = true; $('bV').innerHTML = $('bW').innerHTML = `Peta<small>${laut ? 'Nelayan' : 'Sawah'}</small>`; if (m !== 'play' && m !== 'pause') today();
     $('bG').innerHTML = $('bE').innerHTML = `Bengkel<small>${rp(garage.uang)}</small>`; $('bD').innerHTML = $('bF').innerHTML = `Misi<small>${jumlahBeres()} dari ${misi.length}</small>`; $('pL').innerHTML = m === 'pause' ? misiHtml() : ''; $('hud').hidden = m !== 'play'; $('atas').hidden = m === 'play' || m === 'pause'; size(); for (const k in key) key[k] = 0; document.querySelectorAll('#touch .on').forEach(b => b.classList.remove('on')); };
-  const begin = () => { audio(); fresh(); wantPickup(); S.target = warungs[0]; label(); snap = true; hens.forEach(h => { if (Math.hypot(h.x - S.x, h.z - S.z) < 12) placeHen(h); }); toastT = 0; $('toast').className = ''; pesan = []; today(); show('play'); document.activeElement?.blur(); toast(`Ambil pesanan di ${warungs[0].name}`); };
-  const tulisRekor = () => { $('best0').textContent = best.v ? `Rekor Anda: ${rp(best.v)}` : ''; };
-  const keMenu = () => { if (S.money > best.v) { best.v = S.money; store.set(REKOR, S.money); } fresh(); toastT = 0; $('toast').className = ''; pesan = []; snap = true; tulisRekor(); show('menu'); $('start').scrollTop = 0; $('bS').focus(); };
+  // ---------- Panduan pemain baru: antaran pertama dipandu dan waktu belum berjalan ----------
+  // [teks di HP, teks di laptop, tombol yang disorot, selesai kalau]. p.t = lama langkah ini (detik), p.jauh = jarak tempuh, p.belok = total belokan
+  const LANGKAH = [
+    ['Tahan Gas untuk jalan', 'Tahan W atau ↑ untuk jalan', ['tG'], p => p.jauh > 5],
+    ['Ikuti panah kuning ke warung', 'Ikuti panah kuning ke warung', [], () => S.has],
+    ['Kiri dan Kanan untuk belok', 'A dan D atau ← → untuk belok', ['tL', 'tR'], p => p.belok > .6],
+    ['Antar ke lingkaran merah', 'Antar ke lingkaran merah, ikuti panahnya', [], p => p.t > 5],
+    ['Rem sebelum polisi tidur', 'Spasi untuk rem, pelan di polisi tidur', ['tB'], p => p.t > 1.5 && (key.Space || key.ArrowDown || key.KeyS)],
+    ['Tiin supaya ayam minggir', 'H untuk klakson, ayam akan minggir', ['tH'], p => p.tiin || p.t > 9],
+    ['Jangan menabrak, paket mulus dibayar lebih', 'Jangan menabrak, paket mulus dibayar lebih', [], () => false]];
+  let sudahPandu = best.v > 0 || garage.uang > 0 || garage.nelayan > 0; try { sudahPandu ||= localStorage.getItem('kk-panduan') === '1'; } catch {}
+  const sorot = ids => { for (const id of ['tG', 'tL', 'tR', 'tB', 'tH']) $(id).classList.toggle('sorot', ids.includes(id)); };
+  const tutupPandu = () => { S.pandu = null; $('pandu').hidden = true; sorot([]); };
+  const selesaiPandu = () => { tutupPandu(); sudahPandu = true; try { localStorage.setItem('kk-panduan', '1'); } catch {} S.time = Math.max(S.time, CFG.startTime); pesan.push('Waktu mulai berjalan!'); };
+  const panduan = dt => { const p = S.pandu; if (!p) return; if (S.done) { selesaiPandu(); return; }
+    p.t += dt; p.jauh += Math.abs(S.v) * dt; p.belok += Math.abs(Math.atan2(Math.sin(S.a - p.a), Math.cos(S.a - p.a))); p.a = S.a;
+    while (p.i < LANGKAH.length - 1 && (p.t > 1 || p.i < 2) && LANGKAH[p.i][3](p)) { p.i++; p.t = 0; p.tiin = false; if (p.i === 2) p.belok = 0; }
+    const ulang = p.i > 1 && !S.has, l = ulang ? LANGKAH[1] : LANGKAH[p.i], teks = l[document.body.classList.contains('touch') ? 0 : 1];
+    if ($('pT').textContent !== teks) { $('pT').textContent = teks; sorot(l[2]); } $('pandu').hidden = toastT > 0; };
+  $('pX').onclick = () => { if (S.pandu) selesaiPandu(); };
+  const begin = () => { audio(); fresh(); tutupPandu(); $('pT').textContent = ''; if (!sudahPandu) S.pandu = { i: 0, t: 0, jauh: 0, belok: 0, a: S.a, tiin: false }; wantPickup(); S.target = warungs[0]; label(); snap = true; hens.forEach(h => { if (Math.hypot(h.x - S.x, h.z - S.z) < 12) placeHen(h); }); toastT = 0; $('toast').className = ''; pesan = []; today(); show('play'); document.activeElement?.blur(); if (!S.pandu) toast(`Ambil pesanan di ${warungs[0].name}`); };
+  const tulisRekor = () => { $('best0').textContent = best.v ? `Rekor Anda: ${rp(best.v)}` : ''; $('bH').hidden = !sudahPandu; };
+  const keMenu = () => { if (S.money > best.v) { best.v = S.money; store.set(REKOR, S.money); } tutupPandu(); fresh(); toastT = 0; $('toast').className = ''; pesan = []; snap = true; tulisRekor(); show('menu'); $('start').scrollTop = 0; $('bS').focus(); };
   const pause = () => { if (S.mode === 'play') { show('pause'); $('bC').focus(); } }, resume = () => { audio(); show('play'); document.activeElement?.blur(); };
   const finish = () => { S.time = 0; sfx.end(); show('end'); const rec = S.money > best.v; if (rec) { best.v = S.money; store.set(REKOR, S.money); }
     $('eM').textContent = rp(S.money); $('eB').textContent = rec ? 'Rekor baru!' : `Rekor: ${rp(best.v)}`; $('eD').textContent = S.done + (S.beruntun > 1 ? `, ${S.beruntun} mulus beruntun` : ''); $('eC').textContent = S.done ? Math.round(S.condSum / S.done) + '%' : 'belum ada'; $('eA').textContent = S.hens; $('eW').hidden = !S.won; $('eW').textContent = `Hadiah misi: +${rp(S.won)}`;
@@ -600,7 +620,7 @@ const boot = () => {
   for (const [id, k] of [['tL', 'ArrowLeft'], ['tR', 'ArrowRight'], ['tG', 'ArrowUp'], ['tB', 'ArrowDown']]) { const b = $(id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} key[k] = 1; b.classList.add('on'); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { key[k] = 0; b.classList.remove('on'); }; }
   $('tH').onpointerdown = horn; addEventListener('contextmenu', e => e.preventDefault());
   const useTouch = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) useTouch(); addEventListener('touchstart', useTouch, { once: true, passive: true });
-  $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume; $('bZ').onclick = $('bY').onclick = keMenu;
+  $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume; $('bZ').onclick = $('bY').onclick = keMenu; $('bH').onclick = () => { sudahPandu = false; begin(); };
   const NAMA_GRAFIK = { auto: 'otomatis', halus: 'halus', ringan: 'ringan' }, grafikText = () => { for (const id of ['bI', 'bJ']) $(id).textContent = `Grafik: ${NAMA_GRAFIK[grafik]}`; };
   $('bI').onclick = $('bJ').onclick = () => { grafik = { auto: 'halus', halus: 'ringan', ringan: 'auto' }[grafik]; tingkat = grafik === 'ringan' ? 2 : 0; try { localStorage.setItem('kk-grafik', grafik); localStorage.removeItem('kk-grafik-auto'); } catch {} Object.assign(awas, { tunda: 2, detik: 0, n: 0, awal: 0 }); pasangGrafik(); size(); grafikText(); }; grafikText();
   const musikText = () => { for (const id of ['bN', 'bO']) { $(id).textContent = musikOn ? 'Musik: nyala' : 'Musik: mati'; $(id).setAttribute('aria-pressed', musikOn); } };
@@ -612,7 +632,7 @@ const boot = () => {
   const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h;
     if (S.mode === 'menu' || S.mode === 'shop') { cam.fov = S.mode === 'shop' ? 48 : 62; w > 600 ? cam.setViewOffset(w, h, -Math.min(430, w) / 2, 0, w, h) : cam.setViewOffset(w, h, 0, h * (S.mode === 'shop' ? .38 : .3), w, h); } else cam.clearViewOffset();
     cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-  const step = dt => { crowd(dt); if (S.mode === 'play') { drive(dt); S.time -= dt; if (S.time <= 0) finish(); } };
+  const step = dt => { crowd(dt); if (S.mode === 'play') { drive(dt); panduan(dt); if (!S.pandu) S.time -= dt; if (S.time <= 0) finish(); } };
 
   addEventListener('click', e => { const k = e.target.closest?.('.sky button')?.dataset.s; if (!k) return; sky[k] = !sky[k]; try { localStorage.setItem('kk-sky', JSON.stringify(sky)); } catch {} paintSky(); });
 

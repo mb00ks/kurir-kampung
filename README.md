@@ -27,6 +27,7 @@ Pengaturan ada di bagian atas `public/game.js`:
 - `BONUS`: tambahan bayaran saat hujan dan malam
 - `PRICES`: harga upgrade bengkel
 - `pasangGrafik` dan `awasi`: tingkat grafik dan penurunan otomatis
+- `LANGKAH`: urutan dan teks panduan pemain baru
 - `KOMBO`: pengali bayaran untuk paket mulus berturut-turut
 - `PELUANG` dan `PELANGGAN`: seberapa sering pesanan khusus muncul, dan sifatnya
 - `NELAYAN`: harga buka dan tambahan bayaran Kampung Nelayan

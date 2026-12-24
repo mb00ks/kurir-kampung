@@ -29,8 +29,13 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #tools{display:flex;gap:6px;margin-top:6px}#tools button{flex:1;font:700 13px Figtree,sans-serif;padding:0}
 #speed{position:absolute;right:0;bottom:0;font-size:38px;color:#fff;background:var(--teal);padding:8px 14px;border-radius:12px}
 #speed small{font:700 14px Figtree,sans-serif}
-#toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:400 28px/1.1 "Lilita One",sans-serif;text-align:center;background:var(--pap);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .15s;width:max-content;max-width:92%}
-#toast.on{opacity:1}#toast.good{background:var(--yel)}#toast.bad{background:var(--red);color:#fff}
+#toast,#pandu{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:400 28px/1.1 "Lilita One",sans-serif;text-align:center;background:var(--pap);padding:10px 18px;border-radius:12px;width:max-content;max-width:92%}
+#pandu{background:var(--teal);color:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap}#pandu b{font-weight:400}
+#pX{min-height:36px;padding:0 12px;font:700 14px Figtree,sans-serif;background:#ffffff2e;color:#fff}
+#touch .sorot{animation:sorot .9s infinite alternate}@keyframes sorot{from{box-shadow:0 0 0 3px var(--yel)}to{box-shadow:0 0 0 9px #ffd23f90}}
+#time.latih{font-size:26px}
+#bawah{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:20px}#bH{background:none;color:#fff;text-decoration:underline;font:500 16px Figtree,sans-serif;padding:0;margin-left:auto}
+#toast{opacity:0;transition:opacity .15s}#toast.on{opacity:1}#toast.good{background:var(--yel)}#toast.bad{background:var(--red);color:#fff}
 #touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:end}
 #touch div{display:flex;gap:6px;align-items:end}
 #touch button{width:62px;height:76px;padding:0;font-size:17px;background:#ffffffd9;touch-action:none}
@@ -89,8 +94,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .badge #touch{bottom:54px}.badge #speed{bottom:54px}.badge.touch #speed{bottom:172px}
 @media(max-height:520px) and (min-width:601px){.touch #speed{right:222px;bottom:12px}.badge.touch #speed{right:222px;bottom:66px}}
 /* Pesan singkat ditaruh di bawah supaya tidak menutupi panah penunjuk arah. Di HP di sebelah kiri motor. */
-.badge #toast{bottom:66px}
-@media(max-width:600px){#toast{left:0;transform:none;max-width:calc(50% - 44px);font-size:18px;padding:8px 12px;text-align:left}.touch #toast{bottom:88px}.badge.touch #toast{bottom:142px}}
-@media(max-height:520px) and (min-width:601px){.touch #toast{left:142px;transform:none;max-width:calc(50% - 190px);font-size:18px;padding:8px 12px;text-align:left}}
+.badge #toast,.badge #pandu{bottom:66px}
+@media(max-width:600px){#toast,#pandu{left:0;transform:none;max-width:calc(50% - 44px);font-size:18px;padding:8px 12px;text-align:left}.touch #toast,.touch #pandu{bottom:88px}.badge.touch #toast,.badge.touch #pandu{bottom:142px}}
+@media(max-height:520px) and (min-width:601px){.touch #toast,.touch #pandu{left:142px;transform:none;max-width:calc(50% - 190px);font-size:18px;padding:8px 12px;text-align:left}}
 @media(max-width:600px){.badge .panel{padding-bottom:74px;max-height:93%}}
 @media(max-width:370px){#money{font-size:19px;padding:7px 10px}#mK{font-size:16px;padding:1px 6px}#order{padding:6px 10px 9px;font-size:13px}#order b{font-size:14px}#oP{font-size:11.5px;padding:1px 5px;white-space:nowrap}}
+@media(max-width:600px),(max-height:520px){#pandu{gap:8px}}
