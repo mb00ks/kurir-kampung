@@ -4,7 +4,7 @@
 :root{color-scheme:light;--ink:#12343b;--teal:#0b6e75;--yel:#ffd23f;--red:#d62f2a;--pap:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#8fd6e8;color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif}
-body{user-select:none;-webkit-user-select:none;touch-action:none}
+body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1,h2,.big,button{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{border:0;cursor:pointer;color:var(--ink);background:var(--pap);min-width:44px;min-height:44px;border-radius:10px;font-size:17px}
@@ -100,3 +100,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(max-width:600px){.badge .panel{padding-bottom:74px;max-height:93%}}
 @media(max-width:370px){#money{font-size:19px;padding:7px 10px}#mK{font-size:16px;padding:1px 6px}#order{padding:6px 10px 9px;font-size:13px}#order b{font-size:14px}#oP{font-size:11.5px;padding:1px 5px;white-space:nowrap}}
 @media(max-width:600px),(max-height:520px){#pandu{gap:8px}}
+/* Daerah sentuh sedikit lebih luas dari tombolnya, sampai ke tepi layar */
+#kiri,#kanan{position:relative;pointer-events:auto;touch-action:none}#kiri::before,#kanan::before{content:"";position:absolute;inset:-8px -8px -12px -12px}#kanan::before{inset:-8px -12px -12px -8px}#touch button{position:relative}
+/* Tablet: tombol besar, dinaikkan ke tempat ibu jari saat layar dipegang dua tangan */
+@media(min-width:700px) and (min-height:521px){
+ .touch #touch,.badge.touch #touch{bottom:clamp(130px,19vh,230px)}
+ #touch div{gap:14px}#touch button{width:98px;height:112px;font-size:22px;border-radius:18px}
+ #kanan{display:grid!important;grid-template-columns:98px 112px}#touch #tH{height:78px}#touch #tB{grid-area:2/1}#touch #tG{grid-area:1/2/3/3;width:112px;height:168px;font-size:26px}
+ #kiri::before{inset:-28px -22px -28px -12px}#kanan::before{inset:-14px -12px -28px -18px}
+ .touch #speed{bottom:0;font-size:32px}.badge.touch #speed{bottom:54px}
+ .touch #toast,.touch #pandu{max-width:calc(100% - 330px)}
+}

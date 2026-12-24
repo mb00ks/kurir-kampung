@@ -617,7 +617,14 @@ const boot = () => {
   // ---------- Kendali ----------
   addEventListener('keydown', e => { if (/^(Arrow|Space)/.test(e.code) && S.mode === 'play') e.preventDefault(); if (e.repeat) return; if (S.mode === 'play') key[e.code] = 1; if (e.code === 'KeyH') horn(); if (e.code === 'Escape' && !($('misi').hidden && $('papan').hidden && $('desa').hidden)) { closeMisi(); return; } if (e.code === 'Escape' && S.mode === 'shop') { closeShop(); return; } if (e.code === 'KeyP' || e.code === 'Escape') S.mode === 'pause' ? resume() : pause(); });
   addEventListener('keyup', e => { key[e.code] = 0; }); addEventListener('blur', pause); document.addEventListener('visibilitychange', () => document.hidden && pause());
-  for (const [id, k] of [['tL', 'ArrowLeft'], ['tR', 'ArrowRight'], ['tG', 'ArrowUp'], ['tB', 'ArrowDown']]) { const b = $(id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} key[k] = 1; b.classList.add('on'); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { key[k] = 0; b.classList.remove('on'); }; }
+  // Tiap sisi layar jadi satu daerah sentuh. Jari boleh digeser antar tombol tanpa diangkat, dan sentuhan yang sedikit meleset masuk ke tombol terdekat.
+  const daerah = (el, isi) => { const jari = new Map();
+    const segar = () => { for (const [id, k] of isi) { const on = [...jari.values()].includes(id); key[k] = on ? 1 : 0; $(id).classList.toggle('on', on); } };
+    const dekat = e => { let id, d = Infinity; for (const [q] of isi) { const r = $(q).getBoundingClientRect(), v = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (v < d) { d = v; id = q; } } return id; };
+    el.onpointerdown = e => { if (e.target.id === 'tH') return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} jari.set(e.pointerId, dekat(e)); segar(); };
+    el.onpointermove = e => { if (!jari.has(e.pointerId)) return; const id = dekat(e); if (jari.get(e.pointerId) !== id) { jari.set(e.pointerId, id); segar(); } };
+    el.onpointerup = el.onpointercancel = el.onlostpointercapture = e => { if (jari.delete(e.pointerId)) segar(); }; };
+  daerah($('kiri'), [['tL', 'ArrowLeft'], ['tR', 'ArrowRight']]); daerah($('kanan'), [['tB', 'ArrowDown'], ['tG', 'ArrowUp']]);
   $('tH').onpointerdown = horn; addEventListener('contextmenu', e => e.preventDefault());
   const useTouch = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) useTouch(); addEventListener('touchstart', useTouch, { once: true, passive: true });
   $('bS').onclick = $('bA').onclick = $('gB').onclick = $('mG').onclick = $('bR').onclick = begin; $('bP').onclick = pause; $('bC').onclick = resume; $('bZ').onclick = $('bY').onclick = keMenu; $('bH').onclick = () => { sudahPandu = false; begin(); };
